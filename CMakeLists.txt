@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(vk-learn)
 
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -8,6 +9,19 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin/$<CONFIG>-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}/${PROJECT_NAME})
 
 file(GLOB_RECURSE SOURCE_FILES "src/*.cpp")
+
+# Platforms Defines
+if (WIN32)
+    add_compile_definitions(
+        NUTTY_PLATFORM_WINDOWS
+    )
+elseif (LINUX)
+    add_compile_definitions(
+        NUTTY_PLATFORM_LINUX
+    )
+elseif (APPLE)
+    add_compile_definitions(NUTTY_PLATFORM_MAC)
+endif()
 
 # vulkan
 find_package(Vulkan REQUIRED)
@@ -28,29 +42,28 @@ target_include_directories(glm INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/vendor/glm
 )
 
-# ktx
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/vendor/KTX-Software)
-
-# VMA
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/vendor/VMA)
-
-# tinyobjloader
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/vendor/tinyobjloader)
-
-# volk
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/vendor/volk)
+# # ktx
+# add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/vendor/KTX-Software)
+#
+# # VMA
+# add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/vendor/VMA)
+#
+# # tinyobjloader
+# add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/vendor/tinyobjloader)
+#
+# # volk
+# add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/vendor/volk)
 
 add_executable(${PROJECT_NAME} ${SOURCE_FILES})
-target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_20)
 target_link_libraries(${PROJECT_NAME}
     Vulkan::Vulkan
     glfw
     imgui
     glm
-    ktx
-    tinyobjloader 
-    volk
-    GPUOpen::VulkanMemoryAllocator
+    # ktx
+    # tinyobjloader 
+    # volk
+    # GPUOpen::VulkanMemoryAllocator
 )
 
 # Compile defs
