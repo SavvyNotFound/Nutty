@@ -4,15 +4,40 @@
 
 #include <vector>
 
+static VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(
+            VkDebugUtilsMessageSeverityFlagBitsEXT severity,
+            VkDebugUtilsMessageTypeFlagsEXT type,
+            const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
+            void* pUserData
+        )
+{
+    NUTTY_WARN("Debug Callback: {}", pCallbackData->pMessage);
+    NUTTY_WARN("    Severity    : {}", Nutty::GetDebugSeverityStr(severity));
+    NUTTY_WARN("    Type        : {}", Nutty::GetDebugType(type));
+    NUTTY_WARN("    Object      :\n");
+
+    for (uint32_t i = 0; i < pCallbackData->objectCount; i++)
+        NUTTY_WARN("\t\t\t{}\n", pCallbackData->pObjects[i].objectHandle);
+
+    return VK_FALSE; // calling func shouldn't be aborted
+}
+
 namespace Nutty {
 
     Core::Core()
     {
-        NUTTY_INFO("Initiating Startup");
+        NUTTY_INFO("Initiating Startup...");
     }
 
     Core::~Core()
     {
+        NUTTY_INFO("Initiating Destruction...");
+
+        PFN_vkDestroyDebugUtilsMessengerEXT vkDestroyDebugUtilsMessenger = VK_NULL_HANDLE;
+        vkDestroyDebugUtilsMessenger = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(m_Instance, "vkDestroyDebugUtilsMessengerEXT");
+        vkDestroyDebugUtilsMessenger(m_Instance, m_DebugMessenger, NULL);
+        NUTTY_ASSERT(vkDestroyDebugUtilsMessenger, "Cannot find address of vkDestroyDebugUtilsMessengerEXT");
+
         vkDestroyInstance(m_Instance, nullptr);
         NUTTY_INFO("Destroyed Vulkan Instance");
     }
@@ -20,6 +45,7 @@ namespace Nutty {
     void Core::Init(const char* pAppName)
     {
         CreateInstance(pAppName);
+        CreateDebugCallback();
     }
 
     void Core::CreateInstance(const char* pAppName)
@@ -33,7 +59,6 @@ namespace Nutty {
 
         std::vector<const char*> extensions(glfwExtensions, glfwExtensions + count);
         extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-        extensions.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
 
         VkApplicationInfo appInfo = {
             .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
@@ -60,4 +85,26 @@ namespace Nutty {
         NUTTY_INFO("Created a Vulkan Instance");
     }
 
+    void Core::CreateDebugCallback()
+    {
+        VkDebugUtilsMessengerCreateInfoEXT messengerCreateInfo = {
+            .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT,
+            .pNext = NULL,
+            .messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
+                                VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT |
+                                VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
+                                VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
+            .messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
+                            VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+                            VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT,
+            .pfnUserCallback = &DebugCallback,
+            .pUserData = NULL
+        };
+
+        PFN_vkCreateDebugUtilsMessengerEXT vkCreateDebugUtilsMessenger = VK_NULL_HANDLE;
+        vkCreateDebugUtilsMessenger = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(m_Instance, "vkCreateDebugUtilsMessengerEXT");
+        NUTTY_ASSERT(vkCreateDebugUtilsMessenger, "Cannot find address of vkCreateDebugUtilsMessengerEXT");
+
+        chk(vkCreateDebugUtilsMessenger(m_Instance, &messengerCreateInfo, NULL, &m_DebugMessenger));
+    }
 }

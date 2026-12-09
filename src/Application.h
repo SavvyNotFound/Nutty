@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Nutty/Nutty.h>
+#include "Nutty/Nutty.h"
 
 class Application
 {

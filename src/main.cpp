@@ -36,6 +36,9 @@ int main()
     {
         app.RenderScene();
         glfwPollEvents();
+        // Used in event where I have to emulate window closing, 
+        // Wayland don't give me window till I have a proper valid working swapchain capable of doing certain work
+        // glfwSetWindowShouldClose(window, true);
     }
 
     glfwTerminate();
