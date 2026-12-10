@@ -33,19 +33,27 @@ namespace Nutty {
     {
         NUTTY_INFO("Initiating Destruction...");
 
+        PFN_vkDestroySurfaceKHR vkDestroySurface = VK_NULL_HANDLE;
+        vkDestroySurface = (PFN_vkDestroySurfaceKHR)vkGetInstanceProcAddr(m_Instance, "vkDestroySurfaceKHR");
+        NUTTY_ASSERT(vkDestroySurface, "Cannot find address of vkDestroySurface");
+        vkDestroySurfaceKHR(m_Instance, m_Surface, NULL);
+        NUTTY_INFO("Destroyed window surface");
+
         PFN_vkDestroyDebugUtilsMessengerEXT vkDestroyDebugUtilsMessenger = VK_NULL_HANDLE;
         vkDestroyDebugUtilsMessenger = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(m_Instance, "vkDestroyDebugUtilsMessengerEXT");
-        vkDestroyDebugUtilsMessenger(m_Instance, m_DebugMessenger, NULL);
         NUTTY_ASSERT(vkDestroyDebugUtilsMessenger, "Cannot find address of vkDestroyDebugUtilsMessengerEXT");
+        vkDestroyDebugUtilsMessenger(m_Instance, m_DebugMessenger, NULL);
+        NUTTY_INFO("Destroyed debug utils messenger");
 
         vkDestroyInstance(m_Instance, nullptr);
         NUTTY_INFO("Destroyed Vulkan Instance");
     }
 
-    void Core::Init(const char* pAppName)
+    void Core::Init(const char* pAppName, GLFWwindow* pWindow)
     {
         CreateInstance(pAppName);
         CreateDebugCallback();
+        CreateSurface(pWindow);
     }
 
     void Core::CreateInstance(const char* pAppName)
@@ -106,5 +114,11 @@ namespace Nutty {
         NUTTY_ASSERT(vkCreateDebugUtilsMessenger, "Cannot find address of vkCreateDebugUtilsMessengerEXT");
 
         chk(vkCreateDebugUtilsMessenger(m_Instance, &messengerCreateInfo, NULL, &m_DebugMessenger));
+    }
+
+    void Core::CreateSurface(GLFWwindow* pWindow)
+    {
+        chk(glfwCreateWindowSurface(m_Instance, pWindow, NULL, &m_Surface), "Failed to create window surface");
+        NUTTY_INFO("Created window surface");
     }
 }

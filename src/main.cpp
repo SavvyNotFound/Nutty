@@ -22,7 +22,7 @@ int main()
     window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_WIDTH, WINDOW_NAME.c_str(), NULL, NULL);
 
     Application app;
-    app.Init(WINDOW_NAME.c_str());
+    app.Init(WINDOW_NAME.c_str(), window);
 
     if (!window)
     {

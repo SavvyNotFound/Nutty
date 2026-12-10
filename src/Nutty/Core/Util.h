@@ -27,8 +27,11 @@ void Assert(bool condition, std::format_string<Args...> fmt, Args&&... args)
 
 namespace Nutty {
 
-    inline void chk(VkResult result)
+    template<typename... Args>
+    inline void chk(VkResult result, std::format_string<Args...> fmt = "", Args&&... args)
     {
+        if (result != VK_SUCCESS)
+            NUTTY_CRITICAL(fmt, std::forward<Args>(args)...);
         NUTTY_ASSERT(result == VK_SUCCESS, "Vulkan call returned an error ({})", (int)result);
     }
 

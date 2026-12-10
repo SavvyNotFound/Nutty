@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <format>
+#include <source_location>
 
 #define RESET "\033[0m"
 
@@ -102,8 +103,7 @@ namespace Nutty {
             template<typename... Args>
             static void LogImpl(LogLevel level, std::format_string<Args...> fmt, Args&&... args)
             {
-                std::string location = level == LogLevel::Critical ? std::format("({}:{})\n", __FILE__, __LINE__) : "";
-                std::cout << colorFromLevel(level) << "[" << enumToString(level) << "] " << location << std::format(fmt, std::forward<Args>(args)...) << RESET << std::endl;
+                std::cout << colorFromLevel(level) << "[" << enumToString(level) << "] " << std::format(fmt, std::forward<Args>(args)...) << RESET << std::endl;
             }
     };
 
