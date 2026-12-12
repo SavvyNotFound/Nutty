@@ -20,6 +20,7 @@ namespace Nutty {
             void CreateInstance(const char* pAppName);
             void CreateDebugCallback();
             void CreateSurface(GLFWwindow* pWindow);
+            void CreateDevice();
         public:
             static bool s_VerboseDC;
         private:
@@ -27,8 +28,11 @@ namespace Nutty {
             VkDebugUtilsMessengerEXT m_DebugMessenger = VK_NULL_HANDLE;
             VkSurfaceKHR m_Surface;
 
-            VulkanPhysicalDevices m_Devices;
+            VulkanPhysicalDevices m_PhysicalDevices;
             uint32_t m_QueueFamily;
+
+            // This is a logical device handle to the selected physical device
+            VkDevice m_Device;
     };
 
 }

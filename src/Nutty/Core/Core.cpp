@@ -67,6 +67,8 @@ namespace Nutty {
     {
         NUTTY_INFO("Initiating Destruction...");
 
+        vkDestroyDevice(m_Device, NULL);
+
         PFN_vkDestroySurfaceKHR vkDestroySurface = VK_NULL_HANDLE;
         vkDestroySurface = (PFN_vkDestroySurfaceKHR)vkGetInstanceProcAddr(m_Instance, "vkDestroySurfaceKHR");
         NUTTY_ASSERT(vkDestroySurface, "Cannot find address of vkDestroySurface");
@@ -86,7 +88,7 @@ namespace Nutty {
     void Core::Verbose(bool enableVerboseDebugCallback)
     {
         s_VerboseDC = enableVerboseDebugCallback;
-        m_Devices.SetVerbose(s_VerboseDC);
+        m_PhysicalDevices.SetVerbose(s_VerboseDC);
     }
 
     void Core::Init(const char* pAppName, GLFWwindow* pWindow)
@@ -94,8 +96,9 @@ namespace Nutty {
         CreateInstance(pAppName);
         CreateDebugCallback();
         CreateSurface(pWindow);
-        m_Devices.Init(m_Instance, m_Surface);
-        m_QueueFamily = m_Devices.SelectDevice(VK_QUEUE_GRAPHICS_BIT, true);
+        m_PhysicalDevices.Init(m_Instance, m_Surface);
+        m_QueueFamily = m_PhysicalDevices.SelectDevice(VK_QUEUE_GRAPHICS_BIT, true);
+        CreateDevice();
     }
 
     void Core::CreateInstance(const char* pAppName)
@@ -162,5 +165,52 @@ namespace Nutty {
     {
         chk(glfwCreateWindowSurface(m_Instance, pWindow, NULL, &m_Surface), "Failed to create window surface");
         NUTTY_INFO("Created window surface");
+    }
+
+    void Core::CreateDevice()
+    {
+        float queuePriorities[] = { 1.0f };
+
+        VkDeviceQueueCreateInfo queueInfo = {
+            .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+            .pNext = NULL,
+            .flags = 0, // must be 0, NOTE: Look into why?
+            .queueFamilyIndex = m_QueueFamily,
+            .queueCount = 1,
+            .pQueuePriorities = &queuePriorities[0]
+        };
+
+        std::vector<const char*> deviceExtensions = {
+            VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+            VK_KHR_SHADER_DRAW_PARAMETERS_EXTENSION_NAME
+        };
+
+        if (m_PhysicalDevices.Selected().m_Features.geometryShader == VK_FALSE)
+            NUTTY_ASSERT(false, "Device doesn't support geometry shader!");
+
+        if (m_PhysicalDevices.Selected().m_Features.tessellationShader == VK_FALSE)
+            NUTTY_ASSERT(false, "Device doesn't support tessellation shader!");
+
+        VkPhysicalDeviceFeatures deviceFeatures = { 0 };
+        deviceFeatures.geometryShader = VK_TRUE;
+        deviceFeatures.tessellationShader = VK_TRUE;
+
+        VkDeviceCreateInfo deviceCreateInfo = {
+            .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+            .pNext = NULL,
+            .flags = 0,
+            .queueCreateInfoCount = 1,
+            .pQueueCreateInfos = &queueInfo,
+            .enabledLayerCount = 0, // DEPRECATED
+            .ppEnabledLayerNames = NULL, // DEPRECATED
+            .enabledExtensionCount = (uint32_t)deviceExtensions.size(),
+            .ppEnabledExtensionNames = deviceExtensions.data(),
+            .pEnabledFeatures = &deviceFeatures
+        };
+
+        chk(vkCreateDevice(m_PhysicalDevices.Selected().m_PhysicalDevice, &deviceCreateInfo, NULL, &m_Device), 
+                "Error during creation of logical device!");
+
+        NUTTY_INFO("Device Created");
     }
 }

@@ -16,6 +16,7 @@ namespace Nutty {
         VkSurfaceCapabilitiesKHR m_SurfaceCapabilities;
         VkPhysicalDeviceMemoryProperties m_MemoryProperties;
         std::vector<VkPresentModeKHR> m_PresentMode;
+        VkPhysicalDeviceFeatures m_Features;
     };
 
     class VulkanPhysicalDevices

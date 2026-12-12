@@ -111,6 +111,8 @@ namespace Nutty {
                             );
                     LogMemoryProperty(m_Devices[i].m_MemoryProperties.memoryTypes[j].propertyFlags);
                 }
+
+            vkGetPhysicalDeviceFeatures(m_Devices[i].m_PhysicalDevice, &m_Devices[i].m_Features);
         }
     }
 
@@ -132,14 +134,14 @@ namespace Nutty {
             }
         }
 
-        NUTTY_ERROR("Required queue type {} and supports present {} not found", requiredQueueType, supportsPresent);
+        NUTTY_ASSERT(false, "Required queue type {} and supports present {} not found", requiredQueueType, supportsPresent);
         return 0;
     }
 
     const PhysicalDevice& VulkanPhysicalDevices::Selected() const
     {
         if (m_DeviceIndex < 0)
-            NUTTY_ERROR("Incorrect Usage of API: A physical device hasn't yet been selected!");
+            NUTTY_ASSERT(false, "Incorrect Usage of API: A physical device hasn't yet been selected!");
 
         return m_Devices[m_DeviceIndex];
     }
