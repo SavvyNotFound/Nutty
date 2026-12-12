@@ -1,5 +1,8 @@
 #include "Core.h"
 
+#include "Log.h"
+#include "Device.h"
+
 #include <GLFW/glfw3.h>
 
 #include <vector>
@@ -11,18 +14,49 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(
             void* pUserData
         )
 {
-    NUTTY_WARN("Debug Callback: {}", pCallbackData->pMessage);
-    NUTTY_WARN("    Severity    : {}", Nutty::GetDebugSeverityStr(severity));
-    NUTTY_WARN("    Type        : {}", Nutty::GetDebugType(type));
-    NUTTY_WARN("    Object      :\n");
+    auto Log = [=]<typename... Args>(
+                std::format_string<Args...> fmt,
+                Args&&... args
+            ) 
+    {
+        switch (severity)
+        {
+            case VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT:
+                if (Nutty::Core::s_VerboseDC)
+                    NUTTY_TRACE(fmt, std::forward<Args>(args)...);
+                break;
+            case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT:
+                if (Nutty::Core::s_VerboseDC)
+                    NUTTY_INFO(fmt, std::forward<Args>(args)...);
+                break;
+            case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT:
+                NUTTY_WARN(fmt, std::forward<Args>(args)...);
+                break;
+            case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT:
+                NUTTY_ERROR(fmt, std::forward<Args>(args)...);
+                break;
+            case VK_DEBUG_UTILS_MESSAGE_SEVERITY_FLAG_BITS_MAX_ENUM_EXT:
+                NUTTY_ERROR("My LSP won't shut up if I don't handle this and I dont wanna disable it");
+            default:
+                NUTTY_ASSERT(false, "Unknown / Unexpected severity in DebugCallback!!");
+                break;
+        }
+    };
+
+    Log("Debug Callback: {}", pCallbackData->pMessage);
+    Log("    Severity: {}", Nutty::GetDebugSeverityStr(severity));
+    Log("    Type: {}", Nutty::GetDebugType(type));
+    Log("    Objects:\n");
 
     for (uint32_t i = 0; i < pCallbackData->objectCount; i++)
-        NUTTY_WARN("\t\t\t{}\n", pCallbackData->pObjects[i].objectHandle);
+        Log("\t\t\t{}\n", pCallbackData->pObjects[i].objectHandle);
 
     return VK_FALSE; // calling func shouldn't be aborted
 }
 
 namespace Nutty {
+
+    bool Core::s_VerboseDC = false;
 
     Core::Core()
     {
@@ -49,11 +83,19 @@ namespace Nutty {
         NUTTY_INFO("Destroyed Vulkan Instance");
     }
 
+    void Core::Verbose(bool enableVerboseDebugCallback)
+    {
+        s_VerboseDC = enableVerboseDebugCallback;
+        m_Devices.SetVerbose(s_VerboseDC);
+    }
+
     void Core::Init(const char* pAppName, GLFWwindow* pWindow)
     {
         CreateInstance(pAppName);
         CreateDebugCallback();
         CreateSurface(pWindow);
+        m_Devices.Init(m_Instance, m_Surface);
+        m_QueueFamily = m_Devices.SelectDevice(VK_QUEUE_GRAPHICS_BIT, true);
     }
 
     void Core::CreateInstance(const char* pAppName)

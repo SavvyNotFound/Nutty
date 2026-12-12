@@ -12,16 +12,27 @@ GLFWwindow* window = nullptr;
 
 void GLFW_KeyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods);
 
-int main()
+int main(int argc, char** argv)
 {
     NUTTY_ASSERT(glfwInit(), "Failed to create window!");
     NUTTY_ASSERT(glfwVulkanSupported(), "Device doesn't support Vulkan!");
+
+    bool verbose = false;
+    if (argc > 1)
+    {
+        for (int i = 1; i < argc; i++)
+        {
+            if (std::string(argv[i]) == "--verbose" || std::string(argv[i]) == "-v")
+                verbose = true;
+        }
+    }
 
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
     window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_WIDTH, WINDOW_NAME.c_str(), NULL, NULL);
 
     Application app;
+    app.Verbose(verbose);
     app.Init(WINDOW_NAME.c_str(), window);
 
     if (!window)

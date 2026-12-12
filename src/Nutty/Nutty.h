@@ -6,3 +6,7 @@
 
 #include "Core/Util.h"
 #include "Core/Core.h"
+
+namespace Nutty {
+
+}
