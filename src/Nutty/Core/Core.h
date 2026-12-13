@@ -16,12 +16,18 @@ namespace Nutty {
 
             void Init(const char* pAppName, GLFWwindow* pWindow);
             void Verbose(bool enableVerboseDebugCallback);
+
+            uint32_t GetNumberOfImages(); 
+
+            void CreateCommandBuffers(uint32_t numberOfCmdBuf, VkCommandBuffer* cmdBuffs);
+            void FreeCommandBuffers(uint32_t numberOfCmdBuf, VkCommandBuffer* cmdBuffs);
         private:
             void CreateInstance(const char* pAppName);
             void CreateDebugCallback();
             void CreateSurface(GLFWwindow* pWindow);
             void CreateDevice();
             void CreateSwapchain();
+            void CreateCommandPool();
         public:
             static bool s_VerboseDC;
         private:
@@ -37,6 +43,8 @@ namespace Nutty {
             VkSwapchainKHR m_Swapchain = VK_NULL_HANDLE;
             std::vector<VkImage> m_Images;
             std::vector<VkImageView> m_ImageViews;
+
+            VkCommandPool m_CommandPool = VK_NULL_HANDLE;
     };
 
 }

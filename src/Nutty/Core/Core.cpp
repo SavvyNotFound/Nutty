@@ -73,6 +73,9 @@ namespace Nutty {
     {
         NUTTY_INFO("Initiating Destruction...");
 
+        vkDestroyCommandPool(m_Device, m_CommandPool, NULL);
+        NUTTY_INFO("Succesfully destroyed command pool");
+
         for (int i = 0; i < m_ImageViews.size(); i++)
             vkDestroyImageView(m_Device, m_ImageViews[i], NULL);
 
@@ -111,6 +114,34 @@ namespace Nutty {
         m_QueueFamily = m_PhysicalDevices.SelectDevice(VK_QUEUE_GRAPHICS_BIT, true);
         CreateDevice();
         CreateSwapchain();
+        CreateCommandPool();
+    }
+
+
+    void Core::CreateCommandBuffers(uint32_t numberOfCmdBuf, VkCommandBuffer* cmdBuffs)
+    {
+        VkCommandBufferAllocateInfo cmdBufAllocInfo = {
+            .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+            .pNext = NULL,
+            .commandPool = m_CommandPool,
+            .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
+            .commandBufferCount = numberOfCmdBuf
+        };
+
+        chk(vkAllocateCommandBuffers(m_Device, &cmdBufAllocInfo, cmdBuffs),
+                "vkAllocateCommandBuffers error");
+        NUTTY_INFO("Succesfully allocated command buffer (count: {})", numberOfCmdBuf);
+    }
+
+    void Core::FreeCommandBuffers(uint32_t numberOfCmdBuf, VkCommandBuffer* cmdBuffs)
+    {
+        vkFreeCommandBuffers(m_Device, m_CommandPool, numberOfCmdBuf, cmdBuffs);
+        NUTTY_INFO("Succesfully freed command buffer (count: {})", numberOfCmdBuf);
+    }
+
+    uint32_t Core::GetNumberOfImages()
+    {
+        return m_ImageViews.size();
     }
 
     void Core::CreateInstance(const char* pAppName)
@@ -279,6 +310,20 @@ namespace Nutty {
             m_ImageViews[i] = CreateImageView(m_Device, m_Images[i], surfaceFormat.format, 
                     VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D, layerCount, mipLevels);
         }
+    }
+
+    void Core::CreateCommandPool()
+    {
+        VkCommandPoolCreateInfo cmdPoolCreateInfo = {
+            .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
+            .pNext = NULL,
+            .flags = 0,
+            .queueFamilyIndex = m_QueueFamily
+        };
+
+        chk(vkCreateCommandPool(m_Device, &cmdPoolCreateInfo, NULL, &m_CommandPool), 
+                "vkCreateCommandPool error");
+        NUTTY_INFO("Successfully created command pool");
     }
 }
 

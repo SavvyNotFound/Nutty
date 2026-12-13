@@ -14,5 +14,9 @@ class Application
         void Verbose(bool verbose);
         void RenderScene();
     private:
+        void CreateCommandBuffers();
+    private:
         Nutty::Core m_Core;
+        int m_NumberOfImages = 0;
+        std::vector<VkCommandBuffer> m_CommandBuffers;
 };
