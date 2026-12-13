@@ -15,8 +15,12 @@ class Application
         void RenderScene();
     private:
         void CreateCommandBuffers();
+        void RecordCommandBuffers();
     private:
         Nutty::Core m_Core;
+        Nutty::nQueue* m_Queue = NULL;
+
         int m_NumberOfImages = 0;
         std::vector<VkCommandBuffer> m_CommandBuffers;
+
 };

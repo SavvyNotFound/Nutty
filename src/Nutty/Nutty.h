@@ -6,6 +6,8 @@
 
 #include "Core/Util.h"
 #include "Core/Core.h"
+#include "Core/nQueue.h"
+#include "Core/Wrapper.h"
 
 namespace Nutty {
 

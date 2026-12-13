@@ -2,6 +2,7 @@
 
 #include "Util.h"
 #include "Device.h"
+#include "nQueue.h"
 
 #include <vulkan/vulkan.h>
 #include <GLFW/glfw3.h>
@@ -21,6 +22,9 @@ namespace Nutty {
 
             void CreateCommandBuffers(uint32_t numberOfCmdBuf, VkCommandBuffer* cmdBuffs);
             void FreeCommandBuffers(uint32_t numberOfCmdBuf, VkCommandBuffer* cmdBuffs);
+
+            nQueue* GetQueue();
+            VkImage GetImage(uint32_t index);
         private:
             void CreateInstance(const char* pAppName);
             void CreateDebugCallback();
@@ -45,6 +49,8 @@ namespace Nutty {
             std::vector<VkImageView> m_ImageViews;
 
             VkCommandPool m_CommandPool = VK_NULL_HANDLE;
+
+            nQueue m_Queue;
     };
 
 }

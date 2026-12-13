@@ -73,6 +73,13 @@ namespace Nutty {
     {
         NUTTY_INFO("Initiating Destruction...");
 
+        vkDeviceWaitIdle(m_Device);
+        NUTTY_INFO("Device: Waiting Idle...");
+
+        m_Queue.WaitIdle();
+        m_Queue.Destroy();
+        // TODO: Destroy queue before swapchain
+
         vkDestroyCommandPool(m_Device, m_CommandPool, NULL);
         NUTTY_INFO("Succesfully destroyed command pool");
 
@@ -115,6 +122,7 @@ namespace Nutty {
         CreateDevice();
         CreateSwapchain();
         CreateCommandPool();
+        m_Queue.Init(m_Device, m_Swapchain, m_QueueFamily, 0);
     }
 
 
@@ -142,6 +150,16 @@ namespace Nutty {
     uint32_t Core::GetNumberOfImages()
     {
         return m_ImageViews.size();
+    }
+
+    VkImage Core::GetImage(uint32_t index)
+    {
+        return m_Images[index];
+    }
+
+    nQueue* Core::GetQueue()
+    {
+        return &m_Queue;
     }
 
     void Core::CreateInstance(const char* pAppName)
