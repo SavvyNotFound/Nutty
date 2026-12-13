@@ -2,6 +2,9 @@
 
 set -e
 
+# This script assumes that some things are set up in a specific way
+# Such as MSVC compiler being in the folder that I have it in
+
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT"
 
