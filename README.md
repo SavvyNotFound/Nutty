@@ -24,7 +24,7 @@ cd Nutty
 
 ### Windows (Untested)
 ```bat
-\scripts\Win-Generate.bat
+scripts\Win-Generate.bat
 ```
 (Or you can manually double click the `.bat` file within scripts folder)
 
