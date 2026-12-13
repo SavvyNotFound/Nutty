@@ -293,7 +293,7 @@ namespace Nutty {
                 "vkCreateSwapchainKHR error");
         NUTTY_INFO("Succesfully Created Swapchain");
 
-        uint numberOfSwapchainImages = 0;
+        uint32_t numberOfSwapchainImages = 0;
         chk(vkGetSwapchainImagesKHR(m_Device, m_Swapchain, &numberOfSwapchainImages, NULL),
                 "vkGetSwapchainImagesKHR error (1)");
 

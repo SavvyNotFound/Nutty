@@ -18,4 +18,6 @@ cmake .. \
     -DCMAKE_SYSTEM_NAME=Windows \
     -DCMAKE_SYSTEM_PROCESSOR=AMD64 \
     -DCMAKE_C_COMPILER="$HOME/opt/msvc/bin/x64/cl" \
-    -DCMAKE_CXX_COMPILER="$HOME/opt/msvc/bin/x64/cl"
+    -DCMAKE_CXX_COMPILER="$HOME/opt/msvc/bin/x64/cl" \
+    -DVulkan_INCLUDE_DIR="$HOME/.wine/drive_c/VulkanSDK/1.4.363.1/Include" \
+    -DVulkan_LIBRARY="$HOME/.wine/drive_c/VulkanSDK/1.4.363.1/Lib/vulkan-1.lib"
