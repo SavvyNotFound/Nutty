@@ -15,7 +15,7 @@ namespace Nutty {
         std::vector<VkSurfaceFormatKHR> m_SurfaceFormats;
         VkSurfaceCapabilitiesKHR m_SurfaceCapabilities;
         VkPhysicalDeviceMemoryProperties m_MemoryProperties;
-        std::vector<VkPresentModeKHR> m_PresentMode;
+        std::vector<VkPresentModeKHR> m_PresentModes;
         VkPhysicalDeviceFeatures m_Features;
     };
 

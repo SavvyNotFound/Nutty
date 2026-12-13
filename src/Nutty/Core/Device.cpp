@@ -93,8 +93,8 @@ namespace Nutty {
             uint32_t numberOfPresentModes = 0;
             chk(vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, surface, &numberOfPresentModes, NULL), "vkGetPhysicalDeviceSurfacePresentModesKHR error (1)");
             NUTTY_ASSERT(numberOfPresentModes != 0, "Sadly got no present modes!? (no clue how we even got here)");
-            m_Devices[i].m_PresentMode.resize(numberOfPresentModes);
-            chk(vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, surface, &numberOfPresentModes, m_Devices[i].m_PresentMode.data()), 
+            m_Devices[i].m_PresentModes.resize(numberOfPresentModes);
+            chk(vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, surface, &numberOfPresentModes, m_Devices[i].m_PresentModes.data()), 
                     "vkGetPhysicalDeviceSurfacePresentModesKHR error (2)");
             NUTTY_INFO("\tNumber of present modes: {}", numberOfPresentModes);
 

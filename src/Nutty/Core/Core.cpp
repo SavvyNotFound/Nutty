@@ -7,6 +7,12 @@
 
 #include <vector>
 
+static VkSurfaceFormatKHR ChooseSurfaceFormatAndColorspace(const std::vector<VkSurfaceFormatKHR>& surfaceFormat);
+static uint32_t ChooseNumberOfImages(const VkSurfaceCapabilitiesKHR& surfaceCapabilities);
+static VkPresentModeKHR ChoosePresentMode(const std::vector<VkPresentModeKHR>& presentModes);
+static VkImageView CreateImageView(VkDevice device, VkImage image, VkFormat format, VkImageAspectFlags aspectFlags, 
+        VkImageViewType viewType, uint32_t layerCount, uint32_t mipLevels);
+
 static VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(
             VkDebugUtilsMessageSeverityFlagBitsEXT severity,
             VkDebugUtilsMessageTypeFlagsEXT type,
@@ -67,6 +73,11 @@ namespace Nutty {
     {
         NUTTY_INFO("Initiating Destruction...");
 
+        for (int i = 0; i < m_ImageViews.size(); i++)
+            vkDestroyImageView(m_Device, m_ImageViews[i], NULL);
+
+        vkDestroySwapchainKHR(m_Device, m_Swapchain, NULL);
+
         vkDestroyDevice(m_Device, NULL);
 
         PFN_vkDestroySurfaceKHR vkDestroySurface = VK_NULL_HANDLE;
@@ -99,6 +110,7 @@ namespace Nutty {
         m_PhysicalDevices.Init(m_Instance, m_Surface);
         m_QueueFamily = m_PhysicalDevices.SelectDevice(VK_QUEUE_GRAPHICS_BIT, true);
         CreateDevice();
+        CreateSwapchain();
     }
 
     void Core::CreateInstance(const char* pAppName)
@@ -213,4 +225,124 @@ namespace Nutty {
 
         NUTTY_INFO("Device Created");
     }
+
+    void Core::CreateSwapchain()
+    {
+        const VkSurfaceCapabilitiesKHR& surfaceCaps = m_PhysicalDevices.Selected().m_SurfaceCapabilities;
+        uint32_t numberOfImages = ChooseNumberOfImages(surfaceCaps);
+
+        const std::vector<VkPresentModeKHR>& presentModes = m_PhysicalDevices.Selected().m_PresentModes;
+        VkPresentModeKHR presentMode = ChoosePresentMode(presentModes);
+
+        VkSurfaceFormatKHR surfaceFormat = ChooseSurfaceFormatAndColorspace(m_PhysicalDevices.Selected().m_SurfaceFormats);
+
+        VkSwapchainCreateInfoKHR swapchainCreateInfo = {
+            .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
+            .pNext = NULL,
+            .flags = 0,
+            .surface = m_Surface,
+            .minImageCount = numberOfImages,
+            .imageFormat = surfaceFormat.format,
+            .imageColorSpace = surfaceFormat.colorSpace,
+            // .imageExtent = surfaceCaps.currentExtent,
+            // TODO: Implement proper sizing thingy
+            // TODO: Cuz wayland be set it to whatever you want
+            .imageExtent = VkExtent2D{ 1080, 720 },
+            .imageArrayLayers = 1,
+            .imageUsage = (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT),
+            .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,
+            .pQueueFamilyIndices = &m_QueueFamily,
+            .preTransform = surfaceCaps.currentTransform,
+            .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
+            .presentMode = presentMode,
+            .clipped = VK_TRUE
+        };
+
+        chk(vkCreateSwapchainKHR(m_Device, &swapchainCreateInfo, NULL, &m_Swapchain),
+                "vkCreateSwapchainKHR error");
+        NUTTY_INFO("Succesfully Created Swapchain");
+
+        uint numberOfSwapchainImages = 0;
+        chk(vkGetSwapchainImagesKHR(m_Device, m_Swapchain, &numberOfSwapchainImages, NULL),
+                "vkGetSwapchainImagesKHR error (1)");
+
+        m_Images.resize(numberOfSwapchainImages);
+        m_ImageViews.resize(numberOfSwapchainImages);
+        chk(vkGetSwapchainImagesKHR(m_Device, m_Swapchain, &numberOfSwapchainImages, m_Images.data()),
+                "vkGetSwapchainImagesKHR error (2)");
+        NUTTY_INFO("Succesfully got images from swapchain");
+
+        int layerCount = 1;
+        int mipLevels = 1;
+        for (uint32_t i = 0; i < numberOfSwapchainImages; i++)
+        {
+            m_ImageViews[i] = CreateImageView(m_Device, m_Images[i], surfaceFormat.format, 
+                    VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D, layerCount, mipLevels);
+        }
+    }
+}
+
+static VkSurfaceFormatKHR ChooseSurfaceFormatAndColorspace(const std::vector<VkSurfaceFormatKHR>& surfaceFormat)
+{
+    for (int i = 0; i < surfaceFormat.size(); i++)
+    {
+        if ((surfaceFormat[i].format == VK_FORMAT_B8G8R8A8_SRGB) &&
+                (surfaceFormat[i].colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)) {
+            return surfaceFormat[i];
+        }
+    }
+
+    return surfaceFormat[0];
+}
+
+static uint32_t ChooseNumberOfImages(const VkSurfaceCapabilitiesKHR& surfaceCapabilities)
+{
+    uint32_t requestedNumberOfImages = surfaceCapabilities.minImageCount + 1;
+    int finalNumberOfImages = 0;
+
+    if ((surfaceCapabilities.maxImageCount > 0) && (requestedNumberOfImages > surfaceCapabilities.maxImageCount))
+        finalNumberOfImages = surfaceCapabilities.maxImageCount;
+    else
+        finalNumberOfImages = requestedNumberOfImages;
+    return finalNumberOfImages;
+}
+
+static VkPresentModeKHR ChoosePresentMode(const std::vector<VkPresentModeKHR>& presentModes)
+{
+    for (int i = 0; i < presentModes.size(); i++)
+        if (presentModes[i] == VK_PRESENT_MODE_MAILBOX_KHR)
+            return presentModes[i];
+
+    // FIFO always supported!!
+    return VK_PRESENT_MODE_FIFO_KHR;
+}
+
+static VkImageView CreateImageView(VkDevice device, VkImage image, VkFormat format, VkImageAspectFlags aspectFlags, 
+        VkImageViewType viewType, uint32_t layerCount, uint32_t mipLevels)
+{
+    VkImageViewCreateInfo viewInfo = {
+        .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+        .pNext = NULL,
+        .flags = 0,
+        .image = image,
+        .viewType = viewType,
+        .format = format,
+        .components = {
+            .r = VK_COMPONENT_SWIZZLE_IDENTITY,
+            .g = VK_COMPONENT_SWIZZLE_IDENTITY,
+            .b = VK_COMPONENT_SWIZZLE_IDENTITY,
+            .a = VK_COMPONENT_SWIZZLE_IDENTITY
+        },
+        .subresourceRange = {
+            .aspectMask = aspectFlags,
+            .baseMipLevel = 0,
+            .levelCount = mipLevels,
+            .baseArrayLayer = 0,
+            .layerCount = layerCount
+        }
+    };
+
+    VkImageView imageView;
+    Nutty::chk(vkCreateImageView(device, &viewInfo, NULL, &imageView), "vkCreateImageView");
+    return imageView;
 }

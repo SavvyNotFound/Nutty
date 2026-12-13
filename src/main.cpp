@@ -31,25 +31,29 @@ int main(int argc, char** argv)
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
     window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_WIDTH, WINDOW_NAME.c_str(), NULL, NULL);
 
-    Application app;
-    app.Verbose(verbose);
-    app.Init(WINDOW_NAME.c_str(), window);
-
-    if (!window)
     {
-        glfwTerminate();
-        NUTTY_ASSERT(false, "Failed to create valid window!");
-    }
+        // TODO: Make a proper window class and proper application workflow
+        // scoped so app destroys, vulkan destroys, then only window destroy, otherwise segfault
+        Application app;
+        app.Verbose(verbose);
+        app.Init(WINDOW_NAME.c_str(), window);
 
-    glfwSetKeyCallback(window, GLFW_KeyCallback);
+        if (!window)
+        {
+            glfwTerminate();
+            NUTTY_ASSERT(false, "Failed to create valid window!");
+        }
 
-    while (!glfwWindowShouldClose(window))
-    {
-        app.RenderScene();
-        glfwPollEvents();
-        // Used in event where I have to emulate window closing, 
-        // Wayland don't give me window till I have a proper valid working swapchain capable of doing certain work
-        // glfwSetWindowShouldClose(window, true);
+        glfwSetKeyCallback(window, GLFW_KeyCallback);
+
+        while (!glfwWindowShouldClose(window))
+        {
+            app.RenderScene();
+            glfwPollEvents();
+            // Used in event where I have to emulate window closing, 
+            // Wayland don't give me window till I have a proper valid working swapchain capable of doing certain work
+            // glfwSetWindowShouldClose(window, true);
+        }
     }
 
     glfwTerminate();

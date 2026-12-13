@@ -21,18 +21,22 @@ namespace Nutty {
             void CreateDebugCallback();
             void CreateSurface(GLFWwindow* pWindow);
             void CreateDevice();
+            void CreateSwapchain();
         public:
             static bool s_VerboseDC;
         private:
             VkInstance m_Instance = VK_NULL_HANDLE;
             VkDebugUtilsMessengerEXT m_DebugMessenger = VK_NULL_HANDLE;
-            VkSurfaceKHR m_Surface;
+            VkSurfaceKHR m_Surface = VK_NULL_HANDLE;
 
             VulkanPhysicalDevices m_PhysicalDevices;
             uint32_t m_QueueFamily;
 
             // This is a logical device handle to the selected physical device
-            VkDevice m_Device;
+            VkDevice m_Device = VK_NULL_HANDLE;
+            VkSwapchainKHR m_Swapchain = VK_NULL_HANDLE;
+            std::vector<VkImage> m_Images;
+            std::vector<VkImageView> m_ImageViews;
     };
 
 }
