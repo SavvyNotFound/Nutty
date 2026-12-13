@@ -93,7 +93,7 @@ namespace Nutty {
         PFN_vkDestroySurfaceKHR vkDestroySurface = VK_NULL_HANDLE;
         vkDestroySurface = (PFN_vkDestroySurfaceKHR)vkGetInstanceProcAddr(m_Instance, "vkDestroySurfaceKHR");
         NUTTY_ASSERT(vkDestroySurface, "Cannot find address of vkDestroySurface");
-        vkDestroySurfaceKHR(m_Instance, m_Surface, NULL);
+        vkDestroySurface(m_Instance, m_Surface, NULL);
         NUTTY_INFO("Destroyed window surface");
 
         PFN_vkDestroyDebugUtilsMessengerEXT vkDestroyDebugUtilsMessenger = VK_NULL_HANDLE;
