@@ -1,6 +1,9 @@
 #pragma once
 
 #include "Log.h"
+
+#include <memory>
+
 #include <vulkan/vulkan.h>
 
 #ifdef NUTTY_PLATFORM_WINDOWS
@@ -26,6 +29,22 @@ void Assert(bool condition, std::format_string<Args...> fmt, Args&&... args)
 #define NUTTY_ASSERT(cond, ...)  Nutty::Assert(cond, __VA_ARGS__)
 
 namespace Nutty {
+
+    template <typename T>
+    using Scope = std::unique_ptr<T>;
+    template<typename T, typename ... Args>
+    constexpr Scope<T> CreateScope(Args&& ... args)
+    {
+	    return std::make_unique<T>(std::forward<Args>(args)...);
+    }
+
+    template <typename T>
+    using Ref = std::shared_ptr<T>;
+    template<typename T, typename ... Args>
+    constexpr Ref<T> CreateRef(Args&& ... args)
+    {
+        return std::make_shared<T>(std::forward<Args>(args)...);
+    }
 
     template<typename... Args>
     inline void chk(VkResult result, std::format_string<Args...> fmt = "", Args&&... args)
@@ -69,10 +88,10 @@ namespace Nutty {
         case VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT:
             return "Performance";
 
-// #ifdef _WIN64 // doesn't work on my Linux for some reason
+#ifdef _WIN64 // doesn't work on my Linux for some reason
         case VK_DEBUG_UTILS_MESSAGE_TYPE_DEVICE_ADDRESS_BINDING_BIT_EXT:
             return "Device address binding";
-// #endif
+#endif
         default:
             NUTTY_ASSERT(false, "Invalid type code {}", type);
         }

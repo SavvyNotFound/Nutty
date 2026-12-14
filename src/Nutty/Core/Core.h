@@ -23,7 +23,7 @@ namespace Nutty {
             void CreateCommandBuffers(uint32_t numberOfCmdBuf, VkCommandBuffer* cmdBuffs);
             void FreeCommandBuffers(uint32_t numberOfCmdBuf, VkCommandBuffer* cmdBuffs);
 
-            nQueue* GetQueue();
+            Ref<nQueue> GetQueue();
             VkImage GetImage(uint32_t index);
         private:
             void CreateInstance(const char* pAppName);
@@ -35,22 +35,21 @@ namespace Nutty {
         public:
             static bool s_VerboseDC;
         private:
-            VkInstance m_Instance = VK_NULL_HANDLE;
-            VkDebugUtilsMessengerEXT m_DebugMessenger = VK_NULL_HANDLE;
-            VkSurfaceKHR m_Surface = VK_NULL_HANDLE;
+            VkInstance m_Instance;
+            VkDebugUtilsMessengerEXT m_DebugMessenger;
+            VkSurfaceKHR m_Surface;
 
             VulkanPhysicalDevices m_PhysicalDevices;
             uint32_t m_QueueFamily;
 
             // This is a logical device handle to the selected physical device
-            VkDevice m_Device = VK_NULL_HANDLE;
-            VkSwapchainKHR m_Swapchain = VK_NULL_HANDLE;
+            VkDevice m_Device;
+            VkSwapchainKHR m_Swapchain;
             std::vector<VkImage> m_Images;
             std::vector<VkImageView> m_ImageViews;
 
-            VkCommandPool m_CommandPool = VK_NULL_HANDLE;
-
-            nQueue m_Queue;
+            VkCommandPool m_CommandPool;
+            Ref<nQueue> m_Queue;
     };
 
 }

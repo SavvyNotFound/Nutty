@@ -18,9 +18,8 @@ class Application
         void RecordCommandBuffers();
     private:
         Nutty::Core m_Core;
-        Nutty::nQueue* m_Queue = NULL;
+        Nutty::Ref<Nutty::nQueue> m_Queue;
 
         int m_NumberOfImages = 0;
         std::vector<VkCommandBuffer> m_CommandBuffers;
-
 };
