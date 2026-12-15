@@ -1,14 +1,9 @@
 #include "Application.h"
 
 #include <GLFW/glfw3.h>
+#include <GLOBALS.h>
 
 #include <cstdint>
-
-uint32_t WINDOW_WIDTH  = 1080;
-uint32_t WINDOW_HEIGHT = 720;
-std::string WINDOW_NAME = "Nutty";
-
-GLFWwindow* window = nullptr;
 
 void GLFW_KeyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods);
 

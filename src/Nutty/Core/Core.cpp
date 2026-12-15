@@ -3,6 +3,10 @@
 #include "Log.h"
 #include "Device.h"
 
+// TEMP
+#include <GLOBALS.h>
+// TEMP
+
 #include <GLFW/glfw3.h>
 
 #include <vector>
@@ -284,7 +288,7 @@ namespace Nutty {
         const std::vector<VkPresentModeKHR>& presentModes = m_PhysicalDevices.Selected().m_PresentModes;
         VkPresentModeKHR presentMode = ChoosePresentMode(presentModes);
 
-        VkSurfaceFormatKHR surfaceFormat = ChooseSurfaceFormatAndColorspace(m_PhysicalDevices.Selected().m_SurfaceFormats);
+        m_SwapchainSurfaceFormat = ChooseSurfaceFormatAndColorspace(m_PhysicalDevices.Selected().m_SurfaceFormats);
 
         VkSwapchainCreateInfoKHR swapchainCreateInfo = {
             .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
@@ -292,8 +296,8 @@ namespace Nutty {
             .flags = 0,
             .surface = m_Surface,
             .minImageCount = numberOfImages,
-            .imageFormat = surfaceFormat.format,
-            .imageColorSpace = surfaceFormat.colorSpace,
+            .imageFormat = m_SwapchainSurfaceFormat.format,
+            .imageColorSpace = m_SwapchainSurfaceFormat.colorSpace,
             // .imageExtent = surfaceCaps.currentExtent,
             // TODO: Implement proper sizing thingy
             // TODO: Cuz wayland be set it to whatever you want
@@ -326,7 +330,7 @@ namespace Nutty {
         int mipLevels = 1;
         for (uint32_t i = 0; i < numberOfSwapchainImages; i++)
         {
-            m_ImageViews[i] = CreateImageView(m_Device, m_Images[i], surfaceFormat.format, 
+            m_ImageViews[i] = CreateImageView(m_Device, m_Images[i], m_SwapchainSurfaceFormat.format, 
                     VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D, layerCount, mipLevels);
         }
     }
@@ -343,6 +347,91 @@ namespace Nutty {
         chk(vkCreateCommandPool(m_Device, &cmdPoolCreateInfo, NULL, &m_CommandPool), 
                 "vkCreateCommandPool error");
         NUTTY_INFO("Successfully created command pool");
+    }
+
+    VkRenderPass Core::CreateSimpleRenderPass()
+    {
+        VkAttachmentDescription attachDesc = {
+            .flags = 0,
+            .format = m_SwapchainSurfaceFormat.format,
+            .samples = VK_SAMPLE_COUNT_1_BIT,
+            .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+            .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+            .stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+            .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+            .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+            .finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
+        };
+
+        VkAttachmentReference attachRef = {
+            .attachment = 0,
+            .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+        };
+
+        VkSubpassDescription subpassDesc = {
+            .flags = 0,
+            .pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS,
+            .inputAttachmentCount = 0,
+            .pInputAttachments = NULL,
+            .colorAttachmentCount = 1,
+            .pColorAttachments = &attachRef,
+            .pResolveAttachments = NULL,
+            .pDepthStencilAttachment = NULL,
+            .preserveAttachmentCount = 0,
+            .pPreserveAttachments = NULL
+        };
+
+        VkRenderPassCreateInfo renderPassCreateInfo = {
+            .sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
+            .pNext = NULL,
+            .flags = 0,
+            .attachmentCount = 1,
+            .pAttachments = &attachDesc,
+            .subpassCount = 1,
+            .pSubpasses = &subpassDesc,
+            .dependencyCount = 0,
+            .pDependencies = NULL
+        };
+
+        VkRenderPass renderPass;
+        chk(vkCreateRenderPass(m_Device, &renderPassCreateInfo, NULL, &renderPass), "vkCreateRenderPass error");
+        NUTTY_INFO("Created simple render pass");
+        return renderPass;
+    }
+
+    std::vector<VkFramebuffer> Core::CreateFramebuffers(VkRenderPass renderPass)
+    {
+        m_Framebuffers.resize(m_Images.size());
+
+        for (uint32_t i = 0; i < m_Images.size(); i++)
+        {
+            VkFramebufferCreateInfo fbCreateInfo = {};
+            fbCreateInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+            fbCreateInfo.renderPass = renderPass;
+            fbCreateInfo.attachmentCount = 1;
+            fbCreateInfo.pAttachments = &m_ImageViews[i];
+            fbCreateInfo.width = WINDOW_WIDTH;
+            fbCreateInfo.height = WINDOW_HEIGHT;
+            fbCreateInfo.layers = 1;
+
+            chk(vkCreateFramebuffer(m_Device, &fbCreateInfo, NULL, &m_Framebuffers[i]));
+        }
+        NUTTY_INFO("Succesfully created framebuffers");
+
+        return m_Framebuffers;
+    }
+
+    void Core::DestroyRenderPass(VkRenderPass& renderPass)
+    {
+        vkDestroyRenderPass(m_Device, renderPass, NULL);
+        NUTTY_INFO("Successfully destroyed renderpass");
+    }
+
+    void Core::DestroyFramebuffers(uint32_t numOfFramebuffers, VkFramebuffer* framebuffers)
+    {
+        for (uint32_t i = 0; i < numOfFramebuffers; i++)
+            vkDestroyFramebuffer(m_Device, *(framebuffers + i), NULL);
+        NUTTY_INFO("Successfully destroyed framebuffers");
     }
 }
 

@@ -1,6 +1,6 @@
 #include "Application.h"
 
-#include <GLFW/glfw3.h>
+#include <GLOBALS.h>
 
 Application::Application()
 {
@@ -10,6 +10,8 @@ Application::~Application()
 {
     m_Queue->WaitIdle();
     m_Queue.reset();
+    m_Core.DestroyFramebuffers(m_Framebuffers.size(), &m_Framebuffers[0]);
+    m_Core.DestroyRenderPass(m_RenderPass);
     m_Core.FreeCommandBuffers(m_NumberOfImages, &m_CommandBuffers[0]);
 }
 
@@ -23,6 +25,8 @@ void Application::Init(const char* pAppName, GLFWwindow* window)
     m_Core.Init(pAppName, window);
     m_NumberOfImages = m_Core.GetNumberOfImages();
     m_Queue = m_Core.GetQueue();
+    m_RenderPass = m_Core.CreateSimpleRenderPass();
+    m_Framebuffers = m_Core.CreateFramebuffers(m_RenderPass);
     CreateCommandBuffers();
     RecordCommandBuffers();
 }
@@ -47,61 +51,38 @@ void Application::CreateCommandBuffers()
 
 void Application::RecordCommandBuffers()
 {
-    VkClearColorValue clearColor = { 0.117f, 0.117f, 0.117f, 1.0f };
+    VkClearColorValue clearColor = { 0.02745f, 0.03137f, 0.04706f, 1.0f };
+    VkClearValue clearValue;
+    clearValue.color = clearColor;
 
-    VkImageSubresourceRange imageRange = {
-        .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-        .baseMipLevel = 0,
-        .levelCount = 1,
-        .baseArrayLayer = 0,
-        .layerCount = 1
+
+    VkRenderPassBeginInfo renderPassBeginInfo = {
+        .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
+        .pNext = NULL,
+        .renderPass = m_RenderPass,
+        .renderArea = {
+            .offset = {
+                .x = 0,
+                .y = 0
+            },
+            .extent = {
+                .width = WINDOW_WIDTH,
+                .height = WINDOW_HEIGHT
+            }
+        },
+        .clearValueCount = 1,
+        .pClearValues = &clearValue
     };
 
     for (uint32_t i = 0; i < m_CommandBuffers.size(); i++)
     {
-        VkImageMemoryBarrier presentToClearBarrier = {
-            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-            .pNext = NULL,
-            .srcAccessMask = VK_ACCESS_MEMORY_READ_BIT,
-            .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-            .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
-            .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .image = m_Core.GetImage(i),
-            .subresourceRange = imageRange
-        };
-
-        // change layout to be optimal for presenting
-        VkImageMemoryBarrier clearToPresentBarrier = {
-            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-            .pNext = NULL,
-            .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-            .dstAccessMask = VK_ACCESS_MEMORY_READ_BIT,
-            .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            .newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .image = m_Core.GetImage(i),
-            .subresourceRange = imageRange
-        };
-
         Nutty::BeginCommandBuffer(m_CommandBuffers[i], VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
+            
+        renderPassBeginInfo.framebuffer = m_Framebuffers[i];
 
-        vkCmdPipelineBarrier(m_CommandBuffers[i], VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                0,                          // dependency flag
-                0, NULL,                    // memory barriers
-                0, NULL,                    // buffer memory barriers
-                1, &presentToClearBarrier   // image memory barriers
-        );
-        vkCmdClearColorImage(m_CommandBuffers[i], m_Core.GetImage(i), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &imageRange);
+        vkCmdBeginRenderPass(m_CommandBuffers[i], &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
 
-        vkCmdPipelineBarrier(m_CommandBuffers[i], VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
-                0,                          
-                0, NULL,                    
-                0, NULL,                    
-                1, &clearToPresentBarrier   
-        );
+        vkCmdEndRenderPass(m_CommandBuffers[i]);
 
         Nutty::EndCommandBuffer(m_CommandBuffers[i]);
     }

@@ -22,4 +22,7 @@ class Application
 
         int m_NumberOfImages = 0;
         std::vector<VkCommandBuffer> m_CommandBuffers;
+
+        VkRenderPass m_RenderPass;
+        std::vector<VkFramebuffer> m_Framebuffers;
 };

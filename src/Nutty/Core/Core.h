@@ -25,6 +25,12 @@ namespace Nutty {
 
             Ref<nQueue> GetQueue();
             VkImage GetImage(uint32_t index);
+
+            VkRenderPass CreateSimpleRenderPass();
+            void DestroyRenderPass(VkRenderPass& renderPass);
+
+            std::vector<VkFramebuffer> CreateFramebuffers(VkRenderPass renderPass);
+            void DestroyFramebuffers(uint32_t numOfFramebuffers, VkFramebuffer* framebuffers);
         private:
             void CreateInstance(const char* pAppName);
             void CreateDebugCallback();
@@ -45,8 +51,11 @@ namespace Nutty {
             // This is a logical device handle to the selected physical device
             VkDevice m_Device;
             VkSwapchainKHR m_Swapchain;
+            VkSurfaceFormatKHR m_SwapchainSurfaceFormat;
             std::vector<VkImage> m_Images;
             std::vector<VkImageView> m_ImageViews;
+
+            std::vector<VkFramebuffer> m_Framebuffers;
 
             VkCommandPool m_CommandPool;
             Ref<nQueue> m_Queue;
