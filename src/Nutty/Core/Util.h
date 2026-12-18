@@ -137,7 +137,8 @@ namespace Nutty {
         file.seekg(std::ios::end);
         *size = file.tellg();
         file.seekg(std::ios::beg);
-        char* data;
+        char* data = nullptr;
+        data = (char*)malloc(*size);
         file.read(data, *size);
         return data;
     }
