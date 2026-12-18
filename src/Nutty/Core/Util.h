@@ -3,6 +3,8 @@
 #include "Log.h"
 
 #include <memory>
+#include <string>
+#include <fstream>
 
 #include <vulkan/vulkan.h>
 
@@ -99,4 +101,44 @@ namespace Nutty {
         return "NO SUCH TYPE!";
     }
 
+    inline bool ReadFile(const char* filePath, std::string& outStr)
+    {
+        bool ret = false;
+
+        std::ifstream file(filePath);
+        NUTTY_ASSERT(file.is_open(), "Failed to open file at \"{}\" for reading.", filePath);
+        std::string line;
+        while (getline(file, line))
+        {
+            outStr.append(line);
+            outStr.append("\n");
+        }
+        file.close();
+
+        ret = true;
+        return ret;
+    }
+
+    inline bool WriteBinaryFile(const char* filePath, const void* data, int size)
+    {
+        bool ret = false;
+
+        std::ofstream file(filePath, std::ios::binary | std::ios::trunc);
+        file.write((char*)data, size);
+
+        ret = true;
+        return ret;
+    }
+
+    inline char* ReadBinaryFile(const char* filePath, int* size)
+    {
+        std::ifstream file(filePath, std::ios::binary);
+
+        file.seekg(std::ios::end);
+        *size = file.tellg();
+        file.seekg(std::ios::beg);
+        char* data;
+        file.read(data, *size);
+        return data;
+    }
 }

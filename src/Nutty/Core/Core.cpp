@@ -186,7 +186,7 @@ namespace Nutty {
             .applicationVersion = VK_MAKE_API_VERSION(0, 1, 0, 0),
             .pEngineName = pAppName,
             .engineVersion = VK_MAKE_API_VERSION(0, 1, 0, 0),
-            .apiVersion = VK_API_VERSION_1_0
+            .apiVersion = VK_API_VERSION_1_1
         };
 
         VkInstanceCreateInfo createInfo = {
@@ -432,6 +432,11 @@ namespace Nutty {
         for (uint32_t i = 0; i < numOfFramebuffers; i++)
             vkDestroyFramebuffer(m_Device, *(framebuffers + i), NULL);
         NUTTY_INFO("Successfully destroyed framebuffers");
+    }
+
+    VkDevice& Core::GetDevice()
+    {
+        return m_Device;
     }
 }
 

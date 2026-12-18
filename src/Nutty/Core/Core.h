@@ -18,6 +18,8 @@ namespace Nutty {
             void Init(const char* pAppName, GLFWwindow* pWindow);
             void Verbose(bool enableVerboseDebugCallback);
 
+            VkDevice& GetDevice();
+
             uint32_t GetNumberOfImages(); 
 
             void CreateCommandBuffers(uint32_t numberOfCmdBuf, VkCommandBuffer* cmdBuffs);

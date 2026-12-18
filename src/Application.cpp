@@ -10,6 +10,11 @@ Application::~Application()
 {
     m_Queue->WaitIdle();
     m_Queue.reset();
+
+    vkDestroyShaderModule(m_Core.GetDevice(), m_VS, NULL);
+    vkDestroyShaderModule(m_Core.GetDevice(), m_FS, NULL);
+    NUTTY_INFO("Succesfully destroyed shaders");
+
     m_Core.DestroyFramebuffers(m_Framebuffers.size(), &m_Framebuffers[0]);
     m_Core.DestroyRenderPass(m_RenderPass);
     m_Core.FreeCommandBuffers(m_NumberOfImages, &m_CommandBuffers[0]);
@@ -29,6 +34,7 @@ void Application::Init(const char* pAppName, GLFWwindow* window)
     m_Framebuffers = m_Core.CreateFramebuffers(m_RenderPass);
     CreateCommandBuffers();
     RecordCommandBuffers();
+    CreateShaders();
 }
 
 void Application::RenderScene()
@@ -87,4 +93,12 @@ void Application::RecordCommandBuffers()
         Nutty::EndCommandBuffer(m_CommandBuffers[i]);
     }
     NUTTY_INFO("Recorded command buffer");
+}
+
+void Application::CreateShaders()
+{
+    NUTTY_INFO("Creating Shaders");
+    m_VS = Nutty::CreateShaderModuleFromText(m_Core.GetDevice(), "Shaders/test.vert");
+    m_FS = Nutty::CreateShaderModuleFromText(m_Core.GetDevice(), "Shaders/test.frag");
+    NUTTY_INFO("Succesfully Created Shaders");
 }

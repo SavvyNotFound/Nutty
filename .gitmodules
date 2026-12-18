@@ -19,3 +19,6 @@
 [submodule "vendor/KTX-Software"]
 	path = vendor/KTX-Software
 	url = https://github.com/KhronosGroup/KTX-Software.git
+[submodule "vendor/glslang"]
+	path = vendor/glslang
+	url = https://github.com/KhronosGroup/glslang.git

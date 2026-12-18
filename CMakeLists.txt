@@ -42,6 +42,13 @@ target_include_directories(glm INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/vendor/glm
 )
 
+# glslang
+set(ENABLE_GLSLANG_BINARIES OFF CACHE BOOL "" FORCE)
+set(GLSLANG_TESTS           OFF CACHE BOOL "" FORCE)
+set(ENABLE_HLSL             OFF CACHE BOOL "" FORCE)
+set(ENABLE_OPT              OFF CACHE BOOL "" FORCE)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/vendor/glslang)
+
 # # ktx
 # add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/vendor/KTX-Software)
 #
@@ -60,6 +67,8 @@ target_link_libraries(${PROJECT_NAME}
     glfw
     imgui
     glm
+    glslang
+    glslang::glslang-default-resource-limits
     # ktx
     # tinyobjloader 
     # volk
@@ -77,3 +86,13 @@ target_compile_definitions(${PROJECT_NAME} PUBLIC
 target_include_directories(${PROJECT_NAME} PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/
 )
+
+# Post build
+
+add_custom_target(${PROJECT_NAME}_COPY_SHADERS
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/"
+        "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Shaders/"
+    COMMENT "Copying Shaders"
+)
+add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}_COPY_SHADERS)
