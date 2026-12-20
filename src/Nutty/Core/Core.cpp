@@ -3,13 +3,13 @@
 #include "Log.h"
 #include "Device.h"
 
-// TEMP
-#include <GLOBALS.h>
-// TEMP
-
 #include <GLFW/glfw3.h>
 
 #include <vector>
+
+// TODO: MAKE A PROPER APP GETTER
+#define WINDOW_WIDTH 1080
+#define WINDOW_HEIGHT 720
 
 static VkSurfaceFormatKHR ChooseSurfaceFormatAndColorspace(const std::vector<VkSurfaceFormatKHR>& surfaceFormat);
 static uint32_t ChooseNumberOfImages(const VkSurfaceCapabilitiesKHR& surfaceCapabilities);

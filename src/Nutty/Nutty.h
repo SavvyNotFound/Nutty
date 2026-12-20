@@ -9,6 +9,7 @@
 #include "Core/nQueue.h"
 #include "Core/Wrapper.h"
 #include "Core/Shader.h"
+#include "Core/Window.h"
 
 namespace Nutty {
 

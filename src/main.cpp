@@ -1,57 +1,42 @@
-#include "Application.h"
+#include "Nutty/Application.h"
 
 #include <GLFW/glfw3.h>
-#include <GLOBALS.h>
 
 #include <cstdint>
 
+// TODO: PROPER EVENTS
 void GLFW_KeyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods);
 
 int main(int argc, char** argv)
 {
-    NUTTY_ASSERT(glfwInit(), "Failed to create window!");
-    NUTTY_ASSERT(glfwVulkanSupported(), "Device doesn't support Vulkan!");
+    glm::vec2 windowSize = { 1080, 720 };
+    const char* windowName = "Nutty";
 
     bool verbose = false;
     if (argc > 1)
-    {
         for (int i = 1; i < argc; i++)
-        {
-            if (std::string(argv[i]) == "--verbose" || std::string(argv[i]) == "-v")
-                verbose = true;
-        }
-    }
+            if (std::string(argv[i]) == "--verbose" || std::string(argv[i]) == "-v") verbose = true;
 
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-    window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_WIDTH, WINDOW_NAME.c_str(), NULL, NULL);
+    Nutty::InitWindowSystem();
+    Nutty::Window window(windowName, windowSize);
 
     {
-        // TODO: Make a proper window class and proper application workflow
         // scoped so app destroys, vulkan destroys, then only window destroy, otherwise segfault
         Application app;
         app.Verbose(verbose);
-        app.Init(WINDOW_NAME.c_str(), window);
+        app.Init(window.Name().c_str(), window.GetNativeWindow());
 
-        if (!window)
-        {
-            glfwTerminate();
-            NUTTY_ASSERT(false, "Failed to create valid window!");
-        }
+        // TODO: Make proper events?
+        glfwSetKeyCallback(window.GetNativeWindow(), GLFW_KeyCallback);
 
-        glfwSetKeyCallback(window, GLFW_KeyCallback);
-
-        while (!glfwWindowShouldClose(window))
+        while (window.Running())
         {
             app.RenderScene();
-            glfwPollEvents();
-            // Used in event where I have to emulate window closing, 
-            // Wayland don't give me window till I have a proper valid working swapchain capable of doing certain work
-            // glfwSetWindowShouldClose(window, true);
+            window.PollEvents();
         }
     }
 
-    glfwTerminate();
+    Nutty::DestroyWindowSystem();
 }
 
 void GLFW_KeyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods)
