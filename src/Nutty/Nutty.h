@@ -10,6 +10,7 @@
 #include "Core/Wrapper.h"
 #include "Core/Shader.h"
 #include "Core/Window.h"
+#include "Core/GraphicsPipeline.h"
 
 namespace Nutty {
 

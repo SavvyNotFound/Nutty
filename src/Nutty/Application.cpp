@@ -13,6 +13,8 @@ Application::~Application()
     m_Queue->WaitIdle();
     m_Queue.reset();
 
+    m_Pipeline.reset();
+
     vkDestroyShaderModule(m_Core.GetDevice(), m_VS, NULL);
     vkDestroyShaderModule(m_Core.GetDevice(), m_FS, NULL);
     NUTTY_INFO("Succesfully destroyed shaders");
@@ -27,16 +29,18 @@ void Application::Verbose(bool verbose)
     m_Core.Verbose(verbose);
 }
 
-void Application::Init(const char* pAppName, GLFWwindow* window)
+void Application::Init(const char* pAppName, Nutty::Ref<Nutty::Window> window)
 {
-    m_Core.Init(pAppName, window);
+    m_Window = window;
+    m_Core.Init(pAppName, m_Window->GetNativeWindow());
     m_NumberOfImages = m_Core.GetNumberOfImages();
     m_Queue = m_Core.GetQueue();
     m_RenderPass = m_Core.CreateSimpleRenderPass();
     m_Framebuffers = m_Core.CreateFramebuffers(m_RenderPass);
+    CreateShaders();
+    CreatePipeline();
     CreateCommandBuffers();
     RecordCommandBuffers();
-    CreateShaders();
 }
 
 void Application::RenderScene()
@@ -50,6 +54,10 @@ void Application::RenderScene()
     m_Queue->WaitIdle();
 }
 
+void Application::CreatePipeline()
+{
+    m_Pipeline = Nutty::CreateRef<Nutty::GraphicsPipeline>(m_Core.GetDevice(), m_Window, m_RenderPass, m_VS, m_FS);
+}
 
 void Application::CreateCommandBuffers()
 {
@@ -89,6 +97,18 @@ void Application::RecordCommandBuffers()
         renderPassBeginInfo.framebuffer = m_Framebuffers[i];
 
         vkCmdBeginRenderPass(m_CommandBuffers[i], &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
+
+        // The pipeline is bound to cmd buf, not the other way around even if we do it like that,
+        // cmd buf hold it
+        // not pipeline hold cmd buf
+        m_Pipeline->Bind(m_CommandBuffers[i]);
+
+        uint32_t vertexCount = 3;
+        uint32_t instanceCount = 1;
+        uint32_t firstVertex = 0;
+        uint32_t firstInstance = 0;
+
+        vkCmdDraw(m_CommandBuffers[i], vertexCount, instanceCount, firstVertex, firstInstance);
 
         vkCmdEndRenderPass(m_CommandBuffers[i]);
 

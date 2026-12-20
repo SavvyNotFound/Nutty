@@ -18,21 +18,21 @@ int main(int argc, char** argv)
             if (std::string(argv[i]) == "--verbose" || std::string(argv[i]) == "-v") verbose = true;
 
     Nutty::InitWindowSystem();
-    Nutty::Window window(windowName, windowSize);
+    Nutty::Ref<Nutty::Window> window = Nutty::CreateRef<Nutty::Window>(windowName, windowSize);
 
     {
         // scoped so app destroys, vulkan destroys, then only window destroy, otherwise segfault
         Application app;
         app.Verbose(verbose);
-        app.Init(window.Name().c_str(), window.GetNativeWindow());
+        app.Init(window->Name().c_str(), window);
 
         // TODO: Make proper events?
-        glfwSetKeyCallback(window.GetNativeWindow(), GLFW_KeyCallback);
+        glfwSetKeyCallback(window->GetNativeWindow(), GLFW_KeyCallback);
 
-        while (window.Running())
+        while (window->Running())
         {
             app.RenderScene();
-            window.PollEvents();
+            window->PollEvents();
         }
     }
 

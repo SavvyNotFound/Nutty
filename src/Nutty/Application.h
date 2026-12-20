@@ -10,13 +10,14 @@ class Application
         Application();
         ~Application();
 
-        void Init(const char* pAppName, GLFWwindow* window);
+        void Init(const char* pAppName, Nutty::Ref<Nutty::Window> window);
         void Verbose(bool verbose);
         void RenderScene();
     private:
         void CreateCommandBuffers();
         void RecordCommandBuffers();
         void CreateShaders();
+        void CreatePipeline();
     private:
         Nutty::Core m_Core;
         Nutty::Ref<Nutty::nQueue> m_Queue;
@@ -29,4 +30,8 @@ class Application
 
         VkShaderModule m_VS;
         VkShaderModule m_FS;
+
+        Nutty::Ref<Nutty::GraphicsPipeline> m_Pipeline;
+        // TODO: Clean up
+        Nutty::Ref<Nutty::Window> m_Window;
 };
