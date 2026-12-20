@@ -104,7 +104,7 @@ void Application::RecordCommandBuffers()
         m_Pipeline->Bind(m_CommandBuffers[i]);
 
         uint32_t vertexCount = 3;
-        uint32_t instanceCount = 1;
+        uint32_t instanceCount = 2;
         uint32_t firstVertex = 0;
         uint32_t firstInstance = 0;
 
