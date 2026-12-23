@@ -1,37 +1,64 @@
 #pragma once
 
-#include "Nutty/Nutty.h"
+#include "Core/Core.h"
+#include "Core/Window.h"
+#include "Core/nQueue.h"
+#include "Core/GraphicsPipeline.h"
 
-struct GLFWwindow;
+namespace Nutty {
 
-class Application
-{
-    public:
-        Application();
-        ~Application();
+    struct ApplicationSpecification
+    {
+        std::string Name = "Nutty Application";
+        WindowSpecification WindowSpec;
 
-        void Init(const char* pAppName, Nutty::Ref<Nutty::Window> window);
-        void Verbose(bool verbose);
-        void RenderScene();
-    private:
-        void CreateCommandBuffers();
-        void RecordCommandBuffers();
-        void CreateShaders();
-        void CreatePipeline();
-    private:
-        Nutty::Core m_Core;
-        Nutty::Ref<Nutty::nQueue> m_Queue;
+        bool Verbose = false;
+    };
 
-        int m_NumberOfImages = 0;
-        std::vector<VkCommandBuffer> m_CommandBuffers;
+    class Application
+    {
+        public:
+            Application(ApplicationSpecification spec);
+            ~Application();
 
-        VkRenderPass m_RenderPass;
-        std::vector<VkFramebuffer> m_Framebuffers;
+            void Run();
+            void Rename(const std::string& name);
 
-        VkShaderModule m_VS;
-        VkShaderModule m_FS;
+            inline static Application& Get() { return *s_Instance; }
+            Ref<Core> GetCore() { return m_Core; }
+            Ref<Window> GetWindow() { return m_Window; }
+        private:
+            void Init();
 
-        Nutty::Ref<Nutty::GraphicsPipeline> m_Pipeline;
-        // TODO: Clean up
-        Nutty::Ref<Nutty::Window> m_Window;
-};
+            void CreateCommandBuffers();
+            void RecordCommandBuffers();
+            void CreateShaders();
+            void CreatePipeline();
+
+            void RenderScene();
+
+            void SetVerbose(bool verbose);
+        private:
+            ApplicationSpecification m_Specification;
+            bool m_Running = false;
+
+            Ref<Core> m_Core;
+            Ref<nQueue> m_Queue;
+
+            int m_NumberOfImages = 0;
+            std::vector<VkCommandBuffer> m_CommandBuffers;
+
+            VkRenderPass m_RenderPass;
+            std::vector<VkFramebuffer> m_Framebuffers;
+
+            VkShaderModule m_VS;
+            VkShaderModule m_FS;
+
+            Ref<GraphicsPipeline> m_Pipeline;
+
+            Ref<Window> m_Window;
+
+            static Application* s_Instance;
+    };
+
+}

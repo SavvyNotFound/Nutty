@@ -1,15 +1,11 @@
 #include "Core.h"
 
-#include "Log.h"
-#include "Device.h"
+#include "Nutty/Application.h"
 
-#include <GLFW/glfw3.h>
+#include "Nutty/Core/Log.h"
+#include "Nutty/Core/Device.h"
 
 #include <vector>
-
-// TODO: MAKE A PROPER APP GETTER
-#define WINDOW_WIDTH 1080
-#define WINDOW_HEIGHT 720
 
 static VkSurfaceFormatKHR ChooseSurfaceFormatAndColorspace(const std::vector<VkSurfaceFormatKHR>& surfaceFormat);
 static uint32_t ChooseNumberOfImages(const VkSurfaceCapabilitiesKHR& surfaceCapabilities);
@@ -90,10 +86,13 @@ namespace Nutty {
 
         for (int i = 0; i < m_ImageViews.size(); i++)
             vkDestroyImageView(m_Device, m_ImageViews[i], NULL);
+        NUTTY_INFO("Succesfully Destroyed image views");
 
         vkDestroySwapchainKHR(m_Device, m_Swapchain, NULL);
+        NUTTY_INFO("Succesfully Destroyed swapchain");
 
         vkDestroyDevice(m_Device, NULL);
+        NUTTY_INFO("Succesfully Destroyed device");
 
         PFN_vkDestroySurfaceKHR vkDestroySurface = VK_NULL_HANDLE;
         vkDestroySurface = (PFN_vkDestroySurfaceKHR)vkGetInstanceProcAddr(m_Instance, "vkDestroySurfaceKHR");
@@ -117,17 +116,17 @@ namespace Nutty {
         m_PhysicalDevices.SetVerbose(s_VerboseDC);
     }
 
-    void Core::Init(const char* pAppName, GLFWwindow* pWindow)
+    void Core::Init(const char* appName, Ref<Window> window)
     {
-        CreateInstance(pAppName);
+        CreateInstance(appName);
         CreateDebugCallback();
-        CreateSurface(pWindow);
+        CreateSurface(window);
         m_PhysicalDevices.Init(m_Instance, m_Surface);
         m_QueueFamily = m_PhysicalDevices.SelectDevice(VK_QUEUE_GRAPHICS_BIT, true);
         CreateDevice();
         CreateSwapchain();
         CreateCommandPool();
-        m_Queue->Init(m_Device, m_Swapchain, m_QueueFamily, 0);
+        m_Queue->Init(m_Device, m_Swapchain, m_QueueFamily, 0, GetNumberOfImages());
     }
 
 
@@ -167,7 +166,7 @@ namespace Nutty {
         return m_Queue;
     }
 
-    void Core::CreateInstance(const char* pAppName)
+    void Core::CreateInstance(const char* appName)
     {
         std::vector<const char*> Layers = {
             "VK_LAYER_KHRONOS_validation"
@@ -182,9 +181,9 @@ namespace Nutty {
         VkApplicationInfo appInfo = {
             .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
             .pNext = NULL,
-            .pApplicationName = pAppName,
+            .pApplicationName = appName,
             .applicationVersion = VK_MAKE_API_VERSION(0, 1, 0, 0),
-            .pEngineName = pAppName,
+            .pEngineName = appName,
             .engineVersion = VK_MAKE_API_VERSION(0, 1, 0, 0),
             .apiVersion = VK_API_VERSION_1_1
         };
@@ -227,9 +226,9 @@ namespace Nutty {
         chk(vkCreateDebugUtilsMessenger(m_Instance, &messengerCreateInfo, NULL, &m_DebugMessenger));
     }
 
-    void Core::CreateSurface(GLFWwindow* pWindow)
+    void Core::CreateSurface(Ref<Window> window)
     {
-        chk(glfwCreateWindowSurface(m_Instance, pWindow, NULL, &m_Surface), "Failed to create window surface");
+        window->CreateVulkanSurface(m_Instance, m_Surface);
         NUTTY_INFO("Created window surface");
     }
 
@@ -298,10 +297,14 @@ namespace Nutty {
             .minImageCount = numberOfImages,
             .imageFormat = m_SwapchainSurfaceFormat.format,
             .imageColorSpace = m_SwapchainSurfaceFormat.colorSpace,
-            // .imageExtent = surfaceCaps.currentExtent,
-            // TODO: Implement proper sizing thingy
-            // TODO: Cuz wayland be set it to whatever you want
-            .imageExtent = VkExtent2D{ 1080, 720 },
+#ifdef GLFW_PLATFORM_WAYLAND
+            .imageExtent = {
+                .width = (uint32_t)Application::Get().GetWindow()->Size().x,
+                .height = (uint32_t)Application::Get().GetWindow()->Size().y
+            },
+#elif
+            .imageExtent = surfaceCaps.currentExtent,
+#endif
             .imageArrayLayers = 1,
             .imageUsage = (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT),
             .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,
@@ -410,8 +413,8 @@ namespace Nutty {
             fbCreateInfo.renderPass = renderPass;
             fbCreateInfo.attachmentCount = 1;
             fbCreateInfo.pAttachments = &m_ImageViews[i];
-            fbCreateInfo.width = WINDOW_WIDTH;
-            fbCreateInfo.height = WINDOW_HEIGHT;
+            fbCreateInfo.width = Application::Get().GetWindow()->Size().x;
+            fbCreateInfo.height = Application::Get().GetWindow()->Size().y;
             fbCreateInfo.layers = 1;
 
             chk(vkCreateFramebuffer(m_Device, &fbCreateInfo, NULL, &m_Framebuffers[i]));

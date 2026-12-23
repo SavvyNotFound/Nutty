@@ -24,15 +24,29 @@ namespace Nutty {
         return ret;
     }
 
-    Window::Window(const std::string& name, glm::vec2 size)
-        : m_WindowSize(size), m_WindowName(name)
+    Window::Window(WindowSpecification spec)
     {
+        m_Specification = spec;
+        InitWindow();
+    }
+
+    Window::Window(const std::string& name, glm::vec2 size)
+    {
+        WindowSpecification tSpec = {
+            .Name = name,
+            .Size = size
+        };
+        m_Specification = tSpec;
         InitWindow();
     }
 
     Window::Window(const std::string& name, uint32_t width, uint32_t height)
-        : m_WindowName(name), m_WindowSize({width, height})
     {
+        WindowSpecification tSpec = {
+            .Name = name,
+            .Size = {width, height}
+        };
+        m_Specification = tSpec;
         InitWindow();
     }
 
@@ -43,10 +57,23 @@ namespace Nutty {
 
     void Window::InitWindow()
     {
-        m_Window = glfwCreateWindow(m_WindowSize.x, m_WindowSize.y, m_WindowName.c_str(), NULL, NULL);
+        m_Window = glfwCreateWindow(m_Specification.Size.x, m_Specification.Size.y, m_Specification.Name.c_str(), NULL, NULL);
         if (!m_Window)
             DestroyWindowSystem();
         NUTTY_ASSERT(m_Window, "Failed to create window!!");
+    }
+
+    bool Window::CreateVulkanSurface(VkInstance instance, VkSurfaceKHR& surface)
+    {
+        NUTTY_ASSERT(m_Window, "Creating a vulkan surface requires a valid glfw window");
+        chk(glfwCreateWindowSurface(instance, m_Window, NULL, &surface), "Failed to create window surface");
+        return true;
+    }
+
+    void Window::SetTitle(std::string title)
+    {
+        m_Specification.Name = title;
+        glfwSetWindowTitle(m_Window, title.c_str());
     }
 
     void Window::PollEvents()

@@ -3,9 +3,9 @@
 #include "Util.h"
 #include "Device.h"
 #include "nQueue.h"
+#include "Window.h"
 
 #include <vulkan/vulkan.h>
-#include <GLFW/glfw3.h>
 
 namespace Nutty {
 
@@ -15,7 +15,7 @@ namespace Nutty {
             Core();
             ~Core();
 
-            void Init(const char* pAppName, GLFWwindow* pWindow);
+            void Init(const char* appName, Ref<Window> window);
             void Verbose(bool enableVerboseDebugCallback);
 
             VkDevice& GetDevice();
@@ -34,9 +34,9 @@ namespace Nutty {
             std::vector<VkFramebuffer> CreateFramebuffers(VkRenderPass renderPass);
             void DestroyFramebuffers(uint32_t numOfFramebuffers, VkFramebuffer* framebuffers);
         private:
-            void CreateInstance(const char* pAppName);
+            void CreateInstance(const char* appName);
             void CreateDebugCallback();
-            void CreateSurface(GLFWwindow* pWindow);
+            void CreateSurface(Ref<Window> window);
             void CreateDevice();
             void CreateSwapchain();
             void CreateCommandPool();
