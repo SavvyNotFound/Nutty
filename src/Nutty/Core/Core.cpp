@@ -289,6 +289,17 @@ namespace Nutty {
 
         m_SwapchainSurfaceFormat = ChooseSurfaceFormatAndColorspace(m_PhysicalDevices.Selected().m_SurfaceFormats);
 
+        glm::vec2 surfaceExt = {
+            surfaceCaps.currentExtent.width,
+            surfaceCaps.currentExtent.height
+        };
+        glm::vec2 windowExt = Application::Get().GetWindow()->Size();
+
+        if (surfaceCaps.currentExtent.width == 0xFFFFFFFF)
+            surfaceExt.x = windowExt.x;
+        if (surfaceCaps.currentExtent.height == 0xFFFFFFFF)
+            surfaceExt.y = windowExt.y;
+
         VkSwapchainCreateInfoKHR swapchainCreateInfo = {
             .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
             .pNext = NULL,
@@ -297,14 +308,10 @@ namespace Nutty {
             .minImageCount = numberOfImages,
             .imageFormat = m_SwapchainSurfaceFormat.format,
             .imageColorSpace = m_SwapchainSurfaceFormat.colorSpace,
-#ifdef GLFW_PLATFORM_WAYLAND
             .imageExtent = {
-                .width = (uint32_t)Application::Get().GetWindow()->Size().x,
-                .height = (uint32_t)Application::Get().GetWindow()->Size().y
+                .width  = (uint32_t)surfaceExt.x,
+                .height = (uint32_t)surfaceExt.y
             },
-#elif
-            .imageExtent = surfaceCaps.currentExtent,
-#endif
             .imageArrayLayers = 1,
             .imageUsage = (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT),
             .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,

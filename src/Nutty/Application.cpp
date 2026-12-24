@@ -16,7 +16,6 @@ namespace Nutty {
 
         m_Specification = spec;
         WindowSpecification wSpec = spec.WindowSpec;
-        SetVerbose(spec.Verbose);
         m_Window = CreateRef<Window>(wSpec);
 
         m_Running = true;
@@ -53,6 +52,7 @@ namespace Nutty {
     void Application::Init()
     {
         m_Core = CreateRef<Core>();
+        SetVerbose(m_Specification.Verbose);
         m_Core->Init(m_Specification.WindowSpec.Name.c_str(), m_Window);
         m_NumberOfImages = m_Core->GetNumberOfImages();
         m_Queue = m_Core->GetQueue();
@@ -68,7 +68,10 @@ namespace Nutty {
     {
         // TODO: Sort of an event system...
         // TODO: Cause we need input handling now
-        while (m_Running)
+
+        // TODO: EVENT DAMN SYSTEM
+        // while (m_Running)
+        while (m_Window->Running())
         {
             RenderScene();
             m_Window->PollEvents();
