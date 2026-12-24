@@ -134,9 +134,9 @@ namespace Nutty {
     {
         std::ifstream file(filePath, std::ios::binary);
 
-        file.seekg(std::ios::end);
+        file.seekg(0, std::ios::end);
         *size = file.tellg();
-        file.seekg(std::ios::beg);
+        file.seekg(0, std::ios::beg);
         char* data = nullptr;
         data = (char*)malloc(*size);
         file.read(data, *size);

@@ -53,6 +53,7 @@ namespace Nutty {
     Window::~Window()
     {
         glfwSetWindowShouldClose(m_Window, true);
+        glfwDestroyWindow(m_Window);
     }
 
     void Window::InitWindow()
