@@ -95,13 +95,26 @@ namespace Nutty {
 
     void Application::CreatePipeline()
     {
-        m_Pipeline = CreateRef<GraphicsPipeline>(m_Core->GetDevice(), m_Window, m_RenderPass, m_VS, m_FS);
+        m_Pipeline = CreateRef<GraphicsPipeline>(m_Core->GetDevice(), m_Window, m_RenderPass, m_VS, m_FS, &m_Mesh, m_NumberOfImages);
     }
 
     void Application::CreateCommandBuffers()
     {
         m_CommandBuffers.resize(m_NumberOfImages);
         m_Core->CreateCommandBuffers(m_NumberOfImages, &m_CommandBuffers[0]);
+    }
+
+    void Application::CreateVertexBuffers()
+    {
+        std::vector<Vertex> vertices = {
+            Vertex({-1.0,-1.0, 0.0f}, {-1.0, -1.0}), // top left
+            Vertex({ 1.0,-1.0, 0.0f}, { 1.0, -1.0}), // top right
+            Vertex({ 1.0, 1.0, 0.0f}, { 1.0,  1.0}), // bottom right
+            Vertex({-1.0, 1.0, 0.0f}, {-1.0,  1.0})  // bottom left
+        };
+
+        m_Mesh.VertexBufferSize = sizeof(vertices[0]) * vertices.size();
+        m_Mesh.VertexBuffer = m_Core->CreateVertexBuffer(vertices.data(), m_Mesh.VertexBufferSize);
     }
 
     void Application::RecordCommandBuffers()

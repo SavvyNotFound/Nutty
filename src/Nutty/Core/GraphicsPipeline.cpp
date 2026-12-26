@@ -4,7 +4,15 @@
 
 namespace Nutty {
 
-    GraphicsPipeline::GraphicsPipeline(VkDevice device, Ref<Window> window, VkRenderPass renderPass, VkShaderModule vs, VkShaderModule fs)
+    GraphicsPipeline::GraphicsPipeline(
+            VkDevice device,
+            Ref<Window> window,
+            VkRenderPass renderPass,
+            VkShaderModule vs,
+            VkShaderModule fs,
+            Mesh* mesh = NULL,
+            uint32_t imageCount = 0
+    )
     {
         m_Device = device;
 

@@ -1,9 +1,11 @@
 #pragma once
 
-#include "Core/Core.h"
-#include "Core/Window.h"
-#include "Core/nQueue.h"
-#include "Core/GraphicsPipeline.h"
+#include "Nutty/Core/Core.h"
+#include "Nutty/Core/Window.h"
+#include "Nutty/Core/nQueue.h"
+#include "Nutty/Core/GraphicsPipeline.h"
+
+#include "Nutty/Scene/Mesh.h"
 
 namespace Nutty {
 
@@ -34,6 +36,7 @@ namespace Nutty {
             void RecordCommandBuffers();
             void CreateShaders();
             void CreatePipeline();
+            void CreateVertexBuffers();
 
             void RenderScene();
 
@@ -57,6 +60,7 @@ namespace Nutty {
             Ref<GraphicsPipeline> m_Pipeline;
 
             Ref<Window> m_Window;
+            Mesh m_Mesh;
 
             static Application* s_Instance;
     };

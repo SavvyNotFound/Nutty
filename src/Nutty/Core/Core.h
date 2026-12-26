@@ -4,6 +4,7 @@
 #include "Device.h"
 #include "nQueue.h"
 #include "Window.h"
+#include "nMemory.h"
 
 #include <vulkan/vulkan.h>
 
@@ -25,6 +26,8 @@ namespace Nutty {
             void CreateCommandBuffers(uint32_t numberOfCmdBuf, VkCommandBuffer* cmdBuffs);
             void FreeCommandBuffers(uint32_t numberOfCmdBuf, VkCommandBuffer* cmdBuffs);
 
+            BufferAndMemory CreateVertexBuffer(const void* vertices, size_t size);
+
             Ref<nQueue> GetQueue();
             VkImage GetImage(uint32_t index);
 
@@ -40,6 +43,10 @@ namespace Nutty {
             void CreateDevice();
             void CreateSwapchain();
             void CreateCommandPool();
+
+            uint32_t GetMemoryTypeIndex(const uint32_t memoryBitType, VkMemoryPropertyFlags flags);
+            BufferAndMemory CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags memoryProps);
+            void CopyBuffer(const VkBuffer dst, const VkBuffer src, size_t size);
         public:
             static bool s_VerboseDC;
         private:
@@ -61,6 +68,8 @@ namespace Nutty {
 
             VkCommandPool m_CommandPool;
             Ref<nQueue> m_Queue;
+
+            VkCommandBuffer m_CopyCommandBuffer;
     };
 
 }

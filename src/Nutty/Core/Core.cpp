@@ -4,6 +4,7 @@
 
 #include "Nutty/Core/Log.h"
 #include "Nutty/Core/Device.h"
+#include "Nutty/Core/Wrapper.h"
 
 #include <vector>
 
@@ -76,13 +77,16 @@ namespace Nutty {
 
         vkDeviceWaitIdle(m_Device);
         NUTTY_INFO("Device: Waiting Idle...");
-
         m_Queue->WaitIdle();
-        m_Queue->Destroy();
-        m_Queue.reset();
+
+        vkFreeCommandBuffers(m_Device, m_CommandPool, 1, &m_CopyCommandBuffer);
+        NUTTY_INFO("Command Pool: Freed copy command buffer");
 
         vkDestroyCommandPool(m_Device, m_CommandPool, NULL);
         NUTTY_INFO("Succesfully destroyed command pool");
+
+        m_Queue->Destroy();
+        m_Queue.reset();
 
         for (int i = 0; i < m_ImageViews.size(); i++)
             vkDestroyImageView(m_Device, m_ImageViews[i], NULL);
@@ -127,6 +131,7 @@ namespace Nutty {
         CreateSwapchain();
         CreateCommandPool();
         m_Queue->Init(m_Device, m_Swapchain, m_QueueFamily, 0, GetNumberOfImages());
+        CreateCommandBuffers(1, &m_CopyCommandBuffer);
     }
 
 
@@ -224,6 +229,104 @@ namespace Nutty {
         NUTTY_ASSERT(vkCreateDebugUtilsMessenger, "Cannot find address of vkCreateDebugUtilsMessengerEXT");
 
         chk(vkCreateDebugUtilsMessenger(m_Instance, &messengerCreateInfo, NULL, &m_DebugMessenger));
+    }
+
+    // Not rlly a vertex buffer, more of a storage buffer cause that's how 
+    // PVP works (Programmable Vertex Polling)
+    BufferAndMemory Core::CreateVertexBuffer(const void* vertices, size_t size)
+    {
+        // 1. Create Staging Buffer
+        VkBufferUsageFlags usageFlags = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+        VkMemoryPropertyFlags memoryProps = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+                                            VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+
+        BufferAndMemory stagingVertexBuffer = CreateBuffer(size, usageFlags, memoryProps);
+        
+        // 2. Map the mem addr of stage buffer
+        void* pMem = NULL;
+        VkDeviceSize offset = 0;
+        VkMemoryMapFlags memMapFlags = 0;
+        chk(vkMapMemory(m_Device, stagingVertexBuffer.Memory, offset, stagingVertexBuffer.AllocationSize, memMapFlags, &pMem),
+                "vkMapMemory");
+        
+        // 3. Copy vertices to staging buffer
+        memcpy(pMem, vertices, size);
+
+        // 4. Unmap / Release the mapped memory
+        vkUnmapMemory(m_Device, stagingVertexBuffer.Memory);
+
+        // 5. Create final buffer
+        usageFlags = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+        memoryProps = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+        BufferAndMemory vertexBuffer = CreateBuffer(size, usageFlags, memoryProps);
+
+        // 6. Copy staging buffer to final buffer
+        CopyBuffer(vertexBuffer.Buffer, stagingVertexBuffer.Buffer, size);
+
+        // 7. Release staging buffer
+        stagingVertexBuffer.Destroy(m_Device);
+
+        return vertexBuffer;
+    }
+
+    void Core::CopyBuffer(const VkBuffer dst, const VkBuffer src, size_t size)
+    {
+        BeginCommandBuffer(m_CopyCommandBuffer, VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
+        
+        VkBufferCopy bufferCopy = {
+            .srcOffset = 0,
+            .dstOffset = 0,
+            .size = size
+        };
+        vkCmdCopyBuffer(m_CopyCommandBuffer, src, dst, 1, &bufferCopy);
+
+        EndCommandBuffer(m_CopyCommandBuffer);
+
+        m_Queue->SubmitSync(m_CopyCommandBuffer);
+        m_Queue->WaitIdle();
+    }
+
+    BufferAndMemory Core::CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags memoryProps)
+    {
+        VkBufferCreateInfo bufferCreateInfo = {
+            .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+            .size = size,
+            .usage = usage,
+            .sharingMode = VK_SHARING_MODE_EXCLUSIVE
+        };
+
+        BufferAndMemory buffer;
+
+        // 1. Create a buffer
+        chk(vkCreateBuffer(m_Device, &bufferCreateInfo, NULL, &buffer.Buffer),
+                "vkCreateBuffer");
+        NUTTY_INFO("Created buffer");
+
+        // 2. Get buffer memory requirements
+        VkMemoryRequirements memoryReqs = {};
+        vkGetBufferMemoryRequirements(m_Device, buffer.Buffer, &memoryReqs);
+        NUTTY_INFO("Buffer requires {} bytes", (int)memoryReqs.size);
+
+        buffer.AllocationSize = memoryReqs.size;
+
+        // 3. Get Memory type index
+        uint32_t memoryTypeIndex = GetMemoryTypeIndex(memoryReqs.memoryTypeBits, memoryProps);
+
+        // 4. Allocate Memory
+        VkMemoryAllocateInfo memAllocInfo = {
+            .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+            .pNext = NULL,
+            .allocationSize = buffer.AllocationSize,
+            .memoryTypeIndex = memoryTypeIndex
+        };
+        chk(vkAllocateMemory(m_Device, &memAllocInfo, NULL, &buffer.Memory),
+                "vkAllocateMemory");
+
+        // 5. Bind Memory
+        chk(vkBindBufferMemory(m_Device, buffer.Buffer, buffer.Memory, 0),
+                "vkBindBufferMemory");
+
+        return buffer;
     }
 
     void Core::CreateSurface(Ref<Window> window)
@@ -442,6 +545,25 @@ namespace Nutty {
         for (uint32_t i = 0; i < numOfFramebuffers; i++)
             vkDestroyFramebuffer(m_Device, *(framebuffers + i), NULL);
         NUTTY_INFO("Successfully destroyed framebuffers");
+    }
+
+    uint32_t Core::GetMemoryTypeIndex(const uint32_t memoryBitType, VkMemoryPropertyFlags requiredMemoryFlags)
+    {
+        const VkPhysicalDeviceMemoryProperties& memoryProps = m_PhysicalDevices.Selected().m_MemoryProperties;
+
+        for (uint32_t i = 0; memoryProps.memoryTypeCount; i++)
+        {
+            const VkMemoryType& memType = memoryProps.memoryTypes[i];
+            uint32_t currBitMask = ( 1 << i);
+            bool isCurrentMemoryTypeSurpported = (memoryBitType & currBitMask);
+            bool hasRequiredMemoryProperties = ((memType.propertyFlags & requiredMemoryFlags) == requiredMemoryFlags);
+
+            if (isCurrentMemoryTypeSurpported && hasRequiredMemoryProperties)
+                return i;
+        }
+
+        NUTTY_ASSERT(false, "Cannot find memory type for {} requested memory properties {}", memoryBitType, requiredMemoryFlags);
+        return -1;
     }
 
     VkDevice& Core::GetDevice()

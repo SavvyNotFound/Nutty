@@ -3,12 +3,22 @@
 #include "Nutty/Core/Util.h"
 #include "Nutty/Core/Window.h"
 
+#include "Nutty/Scene/Mesh.h"
+
 namespace Nutty {
 
     class GraphicsPipeline
     {
         public:
-            GraphicsPipeline(VkDevice device, Ref<Window> window, VkRenderPass renderPass, VkShaderModule vs, VkShaderModule fs);
+            GraphicsPipeline(
+                    VkDevice device,
+                    Ref<Window> window,
+                    VkRenderPass renderPass,
+                    VkShaderModule vs,
+                    VkShaderModule fs,
+                    Mesh* mesh,
+                    uint32_t imageCount
+            );
             ~GraphicsPipeline();
 
             void Bind(VkCommandBuffer cmdBuff);

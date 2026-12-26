@@ -15,6 +15,7 @@ int main(int argc, char** argv)
 
 
     Nutty::ApplicationSpecification appSpec;
+    appSpec.Verbose = verbose;
     Nutty::Application app(appSpec);
 
     glfwSetKeyCallback(app.GetWindow()->GetNativeWindow(), GLFW_KeyCallback);
