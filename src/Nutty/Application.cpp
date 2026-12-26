@@ -28,6 +28,8 @@ namespace Nutty {
         m_Queue->WaitIdle();
         m_Queue.reset();
 
+        m_Mesh.Destroy(m_Core->GetDevice());
+
         m_Pipeline.reset();
 
         vkDestroyShaderModule(m_Core->GetDevice(), m_VS, NULL);
@@ -59,6 +61,7 @@ namespace Nutty {
         m_RenderPass = m_Core->CreateSimpleRenderPass();
         m_Framebuffers = m_Core->CreateFramebuffers(m_RenderPass);
         CreateShaders();
+        CreateVertexBuffers();
         CreatePipeline();
         CreateCommandBuffers();
         RecordCommandBuffers();
@@ -107,10 +110,9 @@ namespace Nutty {
     void Application::CreateVertexBuffers()
     {
         std::vector<Vertex> vertices = {
-            Vertex({-1.0,-1.0, 0.0f}, {-1.0, -1.0}), // top left
-            Vertex({ 1.0,-1.0, 0.0f}, { 1.0, -1.0}), // top right
-            Vertex({ 1.0, 1.0, 0.0f}, { 1.0,  1.0}), // bottom right
-            Vertex({-1.0, 1.0, 0.0f}, {-1.0,  1.0})  // bottom left
+            Vertex({ 0.00f,-0.90f, 0.00f}, { 0.0, -1.0}), // top middle
+            Vertex({ 0.90f, 0.90f, 0.00f}, { 1.0,  1.0}), // bottom right
+            Vertex({-0.90f, 0.90f, 0.00f}, {-1.0,  1.0})  // bottom left
         };
 
         m_Mesh.VertexBufferSize = sizeof(vertices[0]) * vertices.size();
@@ -122,7 +124,6 @@ namespace Nutty {
         VkClearColorValue clearColor = { 0.02745f, 0.03137f, 0.04706f, 1.0f };
         VkClearValue clearValue;
         clearValue.color = clearColor;
-
 
         VkRenderPassBeginInfo renderPassBeginInfo = {
             .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
@@ -153,10 +154,10 @@ namespace Nutty {
             // The pipeline is bound to cmd buf, not the other way around even if we do it like that,
             // cmd buf hold it
             // not pipeline hold cmd buf
-            m_Pipeline->Bind(m_CommandBuffers[i]);
+            m_Pipeline->Bind(m_CommandBuffers[i], i);
 
             uint32_t vertexCount = 3;
-            uint32_t instanceCount = 2;
+            uint32_t instanceCount = 1;
             uint32_t firstVertex = 0;
             uint32_t firstInstance = 0;
 
